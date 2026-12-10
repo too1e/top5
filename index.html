@@ -187,6 +187,11 @@ body {
 .survey-inline .survey-q { border: none; padding: 0; text-align: center; font-size: 10px; line-height: 1.8; }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions .modal-btn.secondary { margin-top: 0; }
+/* Once the survey is out of the way, Share is the main action and My stats is a quiet link */
+.modal-actions.promote { grid-template-columns: 1fr; gap: 4px; }
+.modal-actions.promote #share-btn { background: var(--green); color: var(--dark); border-color: var(--green); padding: 16px; }
+.modal-actions.promote #share-btn:hover { background: var(--green2); border-color: var(--green2); }
+.modal-actions.promote #stats-cta { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; padding: 10px; }
 .cta-wrap { display: flex; flex-direction: column; gap: 8px; }
 .cta-sub { font-size: 6px; color: var(--dim); text-align: center; line-height: 1.9; letter-spacing: 1px; }
 .footer { font-size: 6px; color: var(--dim); padding: 10px 16px 24px; text-align: center; letter-spacing: 1px; max-width: 600px; width: 100%; }
@@ -1381,10 +1386,14 @@ function saveCareerResult(won) {
 // ── Survey ────────────────────────────────────────────────────────────────────
 function surveyKey() { return SURVEY_Q ? 'top5_survey_' + SURVEY_Q.id : null; }
 
+function promoteShare(on) {
+  document.querySelector('.modal-actions').classList.toggle('promote', on);
+}
+
 function setupSurvey() {
   const box = document.getElementById('survey-inline');
   if (!box) return;
-  if (!SURVEY_Q) { box.style.display = 'none'; return; }
+  if (!SURVEY_Q) { box.style.display = 'none'; promoteShare(true); return; }
   box.style.display = '';
   document.getElementById('survey-question-text').textContent = SURVEY_Q.text;
   let done = false;
@@ -1392,6 +1401,7 @@ function setupSurvey() {
   document.getElementById('survey-answer').value = '';
   document.getElementById('survey-form').style.display = done ? 'none' : '';
   document.getElementById('survey-thanks').style.display = done ? 'block' : 'none';
+  promoteShare(done);
 }
 
 async function submitSurvey() {
@@ -1419,6 +1429,7 @@ async function submitSurvey() {
   if (!TEST) try { localStorage.setItem(surveyKey(), '1'); } catch {}
   document.getElementById('survey-form').style.display = 'none';
   document.getElementById('survey-thanks').style.display = 'block';
+  promoteShare(true);
 }
 
 // ── Persist today's game to localStorage ─────────────────────────────────────
