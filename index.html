@@ -1136,13 +1136,29 @@ if (TEST) {
 }
 
 // ── Analytics ────────────────────────────────────────────────────────────────
+// Where this visit came from: a tagged link (?s=share, ?utm_source=x), else the referring site's
+// hostname (never the path or query), else "direct". Kept for the whole tab session.
+const REF = (() => {
+  try { const saved = sessionStorage.getItem('top5_ref'); if (saved) return saved; } catch {}
+  let ref = 'direct';
+  try {
+    const p = new URLSearchParams(location.search);
+    const tag = (p.get('s') || p.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+    const host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
+    if (tag) ref = 'src:' + tag;
+    else if (host && host !== location.hostname.replace(/^www\./, '')) ref = host;
+  } catch {}
+  try { sessionStorage.setItem('top5_ref', ref); } catch {}
+  return ref;
+})();
+
 function trackEvent(payload) {
   if (TEST) return;
   try {
     fetch('https://api.top5trivia.com/event', {
       method: 'POST', keepalive: true,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, user_id: USER_ID, session_id: SESSION_ID }),
+      body: JSON.stringify({ ...payload, user_id: USER_ID, session_id: SESSION_ID, ref: REF }),
     }).catch(() => {});
   } catch {}
 }
@@ -1455,7 +1471,7 @@ function shareResult() {
   const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const strikeStr = '✕'.repeat(strikes) + '  '.repeat(3 - strikes);
   const blocks = TODAY.answers.map((_, i) => revealed.has(i) ? '🟩' : '⬛').join('');
-  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100\n${strikeStr}\n${blocks}\n\ntop5trivia.com`;
+  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100\n${strikeStr}\n${blocks}\n\ntop5trivia.com/?s=share`;
   const btn = document.getElementById('share-btn');
   copyText(text).then(ok => flashCopied(btn, ok));
 
