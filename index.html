@@ -1542,7 +1542,13 @@ function confetti() {
   const cols = ['--green', '--green2', '--gold', '--text'].map(v => cs.getPropertyValue(v).trim()).concat(['#ffffff']);
   const W = innerWidth, H = innerHeight, P = [];
   const add = (x, y, vx, vy) => P.push({ x, y, vx, vy, s: 5 + Math.random() * 7, c: cols[Math.floor(Math.random() * cols.length)], life: 0 });
-  for (let i = 0; i < 110; i++) { add(0, H * 0.85, 6 + Math.random() * 9, -(10 + Math.random() * 12)); add(W, H * 0.85, -(6 + Math.random() * 9), -(10 + Math.random() * 12)); }
+  // Burst out of the score itself
+  const r = (document.getElementById('result-score') || document.body).getBoundingClientRect();
+  const bx = r.left + r.width / 2, by = r.top + r.height / 2;
+  for (let i = 0; i < 170; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 12;
+    add(bx, by, Math.cos(ang) * sp, Math.sin(ang) * sp - 4);
+  }
   let rained = 0;
   const t0 = performance.now();
   (function frame(t) {
