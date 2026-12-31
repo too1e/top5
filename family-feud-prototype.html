@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TOP 5 — Survey Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Theme tokens ── */
+:root {
+  --bg:       #0f380f;
+  --bg2:      #1a4a1a;
+  --panel:    #0a2a0a;
+  --green:    #9bbc0f;
+  --green2:   #8bac0f;
+  --dim:      #557a1a;
+  --dark:     #071a07;
+  --text:     #9bbc0f;
+  --pixel:    'Press Start 2P', monospace;
+  --strike:   #e63946;
+  --gold:     #f4d35e;
+}
+
+html { zoom: 1.5; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--pixel);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  image-rendering: pixelated;
+}
+
+/* ── Header ── */
+.header {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px 10px;
+  border-bottom: 2px solid var(--dim);
+}
+.logo {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--green);
+}
+.logo span { color: var(--dim); font-size: 8px; }
+.header-right {
+  font-size: 7px;
+  color: var(--dim);
+  text-align: right;
+  line-height: 1.8;
+}
+
+/* ── Main layout ── */
+.game {
+  width: 100%;
+  max-width: 600px;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Question ── */
+.question-label {
+  font-size: 7px;
+  color: var(--dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.question-text {
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--green);
+  border: 2px solid var(--dim);
+  padding: 14px 16px;
+  background: var(--panel);
+}
+
+/* ── Score + strikes bar ── */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.score-block { display: flex; flex-direction: column; gap: 4px; }
+.score-label { font-size: 6px; color: var(--dim); letter-spacing: 2px; }
+.score-value { font-size: 22px; color: var(--gold); letter-spacing: -1px; }
+.strikes-block { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.strikes-label { font-size: 6px; color: var(--dim); letter-spacing: 2px; }
+.strikes-row { display: flex; gap: 8px; }
+.strike-slot {
+  width: 22px; height: 22px;
+  border: 2px solid var(--dim);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  color: var(--dim);
+  transition: all 0.1s;
+}
+.strike-slot.hit {
+  border-color: var(--strike);
+  color: var(--strike);
+  background: rgba(230,57,70,0.12);
+  animation: strike-pop 0.3s ease;
+}
+@keyframes strike-pop {
+  0%  { transform: scale(1); }
+  40% { transform: scale(1.4); }
+  100%{ transform: scale(1); }
+}
+
+/* ── Answer board ── */
+.board { display: flex; flex-direction: column; gap: 4px; }
+
+.board-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 48px;
+  align-items: center;
+  gap: 0;
+  border: 2px solid var(--dim);
+  background: var(--panel);
+  min-height: 44px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.board-row.revealed {
+  border-color: var(--green);
+  background: var(--bg2);
+  animation: row-reveal 0.4s ease;
+}
+.board-row.revealed .row-num { color: var(--green); border-right-color: var(--green); }
+.board-row.revealed .row-pts { color: var(--gold); border-left-color: var(--green); background: var(--dark); }
+
+@keyframes row-reveal {
+  0%  { transform: scaleY(0.8); opacity: 0.3; }
+  60% { transform: scaleY(1.04); }
+  100%{ transform: scaleY(1); opacity: 1; }
+}
+
+.row-num {
+  font-size: 8px;
+  color: var(--dim);
+  text-align: center;
+  border-right: 2px solid var(--dim);
+  height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  transition: color 0.2s, border-color 0.2s;
+}
+.row-answer {
+  padding: 10px 14px;
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 1px;
+}
+.row-answer.hidden {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.block { display: inline-block; width: 7px; height: 7px; background: var(--dim); }
+.row-pts {
+  font-size: 9px;
+  text-align: center;
+  border-left: 2px solid var(--dim);
+  height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--dim);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+/* ── Input ── */
+.input-row {
+  display: flex;
+  gap: 0;
+  border: 2px solid var(--dim);
+}
+.input-row:focus-within { border-color: var(--green); }
+
+.guess-input {
+  flex: 1;
+  background: var(--panel);
+  border: none;
+  outline: none;
+  color: var(--green);
+  font-family: var(--pixel);
+  font-size: 10px;
+  padding: 12px 14px;
+  caret-color: var(--green);
+}
+.guess-input::placeholder { color: var(--dim); font-size: 8px; }
+
+.submit-btn {
+  background: var(--dim);
+  border: none;
+  color: var(--dark);
+  font-family: var(--pixel);
+  font-size: 7px;
+  padding: 0 14px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.1s;
+}
+.submit-btn:hover { background: var(--green); }
+.submit-btn:active { background: var(--green2); }
+
+/* ── Wrong flash ── */
+.wrong-flash {
+  font-size: 8px;
+  color: var(--strike);
+  text-align: center;
+  letter-spacing: 1px;
+  min-height: 20px;
+  animation: fade-in 0.2s ease;
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Shake ── */
+@keyframes shake {
+  0%,100%{ transform: translateX(0); }
+  20%    { transform: translateX(-6px); }
+  40%    { transform: translateX(6px); }
+  60%    { transform: translateX(-4px); }
+  80%    { transform: translateX(4px); }
+}
+.shake { animation: shake 0.35s ease; }
+
+/* ── Overlay modals ── */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(7,26,7,0.92);
+  z-index: 100;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: var(--panel);
+  border: 3px solid var(--green);
+  width: 100%; max-width: 480px;
+  padding: 28px 24px;
+  display: flex; flex-direction: column; gap: 20px;
+  animation: modal-in 0.3s ease;
+}
+@keyframes modal-in {
+  from { transform: scale(0.92); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.modal-tag {
+  font-size: 7px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--dim); text-align: center;
+}
+.modal-score {
+  font-size: 56px; font-weight: 400; line-height: 1;
+  letter-spacing: -3px; text-align: center;
+}
+.modal-verdict { font-size: 10px; line-height: 1.8; color: var(--green); text-align: center; }
+.modal-close {
+  position: absolute; top: 10px; right: 12px;
+  background: none; border: none; color: var(--dim);
+  font-family: var(--pixel); font-size: 14px; cursor: pointer;
+  padding: 4px 6px; line-height: 1;
+}
+.modal-close:hover { color: var(--green); }
+.modal { position: relative; }
+.modal-reveal { display: flex; flex-direction: column; gap: 6px; }
+.reveal-row {
+  display: grid; grid-template-columns: 20px 1fr 40px;
+  gap: 8px; align-items: center;
+  font-size: 8px; padding: 7px 0;
+  border-bottom: 1px solid var(--bg2);
+  color: var(--dim);
+}
+.reveal-row.got { color: var(--green); }
+.reveal-row .rpts { color: var(--gold); text-align: right; }
+.reveal-row .rnum { color: var(--dim); }
+
+.modal-btn {
+  background: var(--green);
+  color: var(--dark);
+  border: none;
+  font-family: var(--pixel);
+  font-size: 8px;
+  padding: 14px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  width: 100%;
+  transition: background 0.1s;
+}
+.modal-btn:hover { background: var(--green2); }
+.modal-btn.secondary {
+  background: transparent;
+  color: var(--dim);
+  border: 2px solid var(--dim);
+  margin-top: -8px;
+}
+.modal-btn.secondary:hover { border-color: var(--green); color: var(--green); }
+
+/* ── Survey modal ── */
+.survey-q {
+  font-size: 9px; line-height: 1.9;
+  color: var(--green);
+  border: 2px solid var(--dim);
+  padding: 12px 14px;
+  background: var(--bg);
+}
+.survey-note { font-size: 7px; color: var(--dim); line-height: 1.8; padding: 0 2px; }
+.survey-input-wrap {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.survey-input {
+  background: var(--bg);
+  border: 2px solid var(--dim);
+  color: var(--green);
+  font-family: var(--pixel);
+  font-size: 9px;
+  padding: 12px 14px;
+  outline: none;
+  width: 100%;
+}
+.survey-input:focus { border-color: var(--green); }
+.survey-input::placeholder { color: var(--dim); font-size: 7px; }
+.survey-thanks { font-size: 8px; color: var(--green); text-align: center; display: none; line-height: 2; }
+
+/* ── Attribution ── */
+.footer {
+  font-size: 6px; color: var(--dim);
+  padding: 10px 16px 24px;
+  text-align: center; letter-spacing: 1px;
+  max-width: 600px; width: 100%;
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">TOP 5 <span>/ SURVEY</span></div>
+  <div class="header-right">
+    <div id="date-display"></div>
+    <div id="clock-display"></div>
+  </div>
+</header>
+
+<!-- Game -->
+<main class="game" id="game">
+
+  <!-- Question -->
+  <div>
+    <div class="question-label">Today's question</div>
+    <div class="question-text" id="question-text"></div>
+  </div>
+
+  <!-- Status: score + strikes -->
+  <div class="status-bar">
+    <div class="score-block">
+      <div class="score-label">Points</div>
+      <div class="score-value" id="score-display">0</div>
+    </div>
+    <button class="modal-btn secondary" id="view-results-btn" style="display:none;font-size:6px;padding:8px 12px;flex-shrink:0">Results →</button>
+    <div class="strikes-block">
+      <div class="strikes-label">Strikes</div>
+      <div class="strikes-row">
+        <div class="strike-slot" id="s1">✕</div>
+        <div class="strike-slot" id="s2">✕</div>
+        <div class="strike-slot" id="s3">✕</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Board -->
+  <div class="board" id="board"></div>
+
+  <!-- Wrong message -->
+  <div class="wrong-flash" id="wrong-msg"></div>
+
+  <!-- Input -->
+  <div class="input-row" id="input-row">
+    <input
+      class="guess-input"
+      id="guess-input"
+      type="search"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      placeholder="Type your answer..."
+      name="top5guess_x"
+    />
+    <button class="submit-btn" id="submit-btn">GO</button>
+  </div>
+
+</main>
+
+<footer class="footer">top5trivia.com · answers sourced from 847 survey responses</footer>
+
+<!-- Result modal -->
+<div class="overlay" id="result-overlay">
+  <div class="modal" id="result-modal">
+    <button class="modal-close" id="close-result" aria-label="Close">✕</button>
+    <div class="modal-tag" id="result-tag">Round complete</div>
+    <div class="modal-score" id="result-score" style="color:var(--gold)">0</div>
+    <div class="modal-verdict" id="result-verdict"></div>
+    <div class="modal-reveal" id="result-reveal"></div>
+    <button class="modal-btn secondary" id="share-btn" style="margin-top:0">Share result</button>
+    <button class="modal-btn" id="survey-cta">Make next week's board →</button>
+    <button class="modal-btn secondary" id="stats-cta">Today's stats →</button>
+  </div>
+</div>
+
+<!-- Stats modal -->
+<div class="overlay" id="stats-overlay">
+  <div class="modal" id="stats-modal" style="gap:14px">
+    <button class="modal-close" id="close-stats" aria-label="Close">✕</button>
+
+    <!-- Your score + percentile -->
+    <div style="text-align:center">
+      <div class="modal-tag" style="margin-bottom:6px">Your score today</div>
+      <div id="stats-your-score" style="font-size:44px;line-height:1;letter-spacing:-2px;color:var(--gold)">—</div>
+      <div id="stats-percentile" style="font-size:8px;color:var(--green);margin-top:5px">—</div>
+    </div>
+
+    <!-- Today KPI tiles -->
+    <div class="modal-tag">Today's players</div>
+    <div id="stats-kpis" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+
+    <!-- Score distribution (compact) -->
+    <div id="stats-dist" style="display:flex;flex-direction:column;gap:3px"></div>
+
+    <!-- Career stats -->
+    <div class="modal-tag">Your career</div>
+    <div id="stats-career" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+
+    <button class="modal-btn secondary" id="stats-back">← Back to results</button>
+  </div>
+</div>
+
+<!-- Survey modal -->
+<div class="overlay" id="survey-overlay">
+  <div class="modal" style="gap:12px">
+    <div class="modal-tag">Help build next week's board</div>
+    <div class="survey-q" id="survey-question-text"></div>
+    <div class="survey-input-wrap">
+      <input class="survey-input" id="survey-answer" type="text"
+        autocomplete="off" autocorrect="off" autocapitalize="sentences"
+        placeholder="Type your answer..." maxlength="60" />
+      <button class="modal-btn" id="survey-submit">Submit my answer</button>
+    </div>
+    <div class="survey-note">
+      Your answer could make the board 7 days from now.<br>
+      Top 5 responses become the answers — weighted by votes.
+    </div>
+    <div class="survey-thanks" id="survey-thanks">
+      Answer submitted.<br>Come back in 7 days to see if it made the board.
+    </div>
+    <button class="modal-btn secondary" id="close-survey">Close</button>
+  </div>
+</div>
+
+<script>
+// ── Mock question data ──────────────────────────────────────────────────────
+// In production this comes from the API. Points are weighted by survey count
+// (all 5 add to 100). Answers are sorted highest → lowest points.
+const TODAY = {
+  q_id: 'morning-routine',
+  question: 'Name something people do first thing in the morning.',
+  survey_responses: 847,
+  answers: [
+    { text: 'Check their phone',  pts: 34, aliases: ['phone','check phone','look at phone','scroll phone','scroll'] },
+    { text: 'Make coffee',         pts: 26, aliases: ['coffee','brew coffee','make coffee','drink coffee','espresso','caffeine'] },
+    { text: 'Brush their teeth',   pts: 19, aliases: ['brush teeth','teeth','brush','toothbrush'] },
+    { text: 'Use the bathroom',    pts: 13, aliases: ['bathroom','toilet','shower','pee','restroom'] },
+    { text: 'Hit snooze',          pts:  8, aliases: ['snooze','alarm','sleep more','sleep in','snooze button','hit snooze'] },
+  ],
+};
+
+const SURVEY_NEXT = {
+  q_id: 'best-pizza-topping',
+  question: 'Name the best pizza topping.',
+};
+
+// ── State ───────────────────────────────────────────────────────────────────
+let revealed   = new Set();   // indices revealed
+let strikes    = 0;
+let score      = 0;
+let gameOver   = false;
+let wrongTimer = null;
+
+// ── Init ────────────────────────────────────────────────────────────────────
+function init() {
+  document.getElementById('question-text').textContent = TODAY.question;
+
+  const d = new Date();
+  document.getElementById('date-display').textContent =
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock-display').textContent = `${h}:${m}:${s}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  renderBoard();
+  renderStrikes();
+
+  const inp  = document.getElementById('guess-input');
+  const btn  = document.getElementById('submit-btn');
+  btn.addEventListener('click', submitGuess);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitGuess(); } });
+
+  document.getElementById('survey-cta').addEventListener('click', openSurvey);
+  document.getElementById('close-result').addEventListener('click', closeResult);
+  document.getElementById('share-btn').addEventListener('click', shareResult);
+  document.getElementById('survey-submit').addEventListener('click', submitSurvey);
+  document.getElementById('close-survey').addEventListener('click', closeSurvey);
+  document.getElementById('stats-cta').addEventListener('click', openStats);
+  document.getElementById('close-stats').addEventListener('click', closeStats);
+  document.getElementById('stats-back').addEventListener('click', () => { closeStats(); document.getElementById('result-overlay').classList.add('open'); });
+  document.getElementById('view-results-btn').addEventListener('click', () => document.getElementById('result-overlay').classList.add('open'));
+}
+
+// ── Board ────────────────────────────────────────────────────────────────────
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  TODAY.answers.forEach((ans, i) => {
+    const row = document.createElement('div');
+    row.className = 'board-row' + (revealed.has(i) ? ' revealed' : '');
+    row.id = `row-${i}`;
+    if (revealed.has(i)) {
+      row.innerHTML = `
+        <div class="row-num">${i+1}</div>
+        <div class="row-answer">${ans.text}</div>
+        <div class="row-pts">${ans.pts}</div>`;
+    } else {
+      const blocks = Array(Math.floor(ans.text.length * 0.9)).fill('<span class="block"></span>').join('');
+      row.innerHTML = `
+        <div class="row-num">${i+1}</div>
+        <div class="row-answer hidden">${blocks}</div>
+        <div class="row-pts">??</div>`;
+    }
+    board.appendChild(row);
+  });
+}
+
+function revealRow(idx, awardPts = true) {
+  revealed.add(idx);
+  const row = document.getElementById(`row-${idx}`);
+  if (!row) return;
+  row.classList.add('revealed');
+  const ans = TODAY.answers[idx];
+  row.innerHTML = `
+    <div class="row-num">${idx+1}</div>
+    <div class="row-answer">${ans.text}</div>
+    <div class="row-pts">${ans.pts}</div>`;
+  if (awardPts) {
+    score += ans.pts;
+    document.getElementById('score-display').textContent = score;
+  }
+}
+
+// ── Strikes ──────────────────────────────────────────────────────────────────
+function renderStrikes() {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`s${i}`);
+    el.classList.toggle('hit', i <= strikes);
+  }
+}
+
+// ── Guess logic ──────────────────────────────────────────────────────────────
+function normalize(s) {
+  return s.trim().toLowerCase().replace(/[^a-z0-9 ]/g, '');
+}
+
+function findMatch(guess) {
+  const g = normalize(guess);
+  for (let i = 0; i < TODAY.answers.length; i++) {
+    if (revealed.has(i)) continue;
+    const ans = TODAY.answers[i];
+    const all = [normalize(ans.text), ...ans.aliases.map(normalize)];
+    if (all.some(a => a === g || a.includes(g) || g.includes(a))) return i;
+  }
+  return -1;
+}
+
+function submitGuess() {
+  if (gameOver) return;
+  const inp = document.getElementById('guess-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = '';
+
+  const idx = findMatch(val);
+  if (idx >= 0) {
+    revealRow(idx);
+    clearWrong();
+    // Win?
+    if (revealed.size === TODAY.answers.length) endGame(true);
+  } else {
+    addStrike(val);
+  }
+}
+
+function addStrike(val) {
+  strikes++;
+  renderStrikes();
+  showWrong(val);
+  shakeGame();
+  if (strikes >= 3) {
+    setTimeout(() => endGame(false), 700);
+  }
+}
+
+function showWrong(val) {
+  clearWrong();
+  const el = document.getElementById('wrong-msg');
+  el.textContent = `"${val}" — not on the board`;
+  wrongTimer = setTimeout(() => { el.textContent = ''; }, 2200);
+}
+
+function clearWrong() {
+  if (wrongTimer) clearTimeout(wrongTimer);
+  document.getElementById('wrong-msg').textContent = '';
+}
+
+function shakeGame() {
+  const g = document.getElementById('game');
+  g.classList.remove('shake');
+  void g.offsetWidth;
+  g.classList.add('shake');
+  setTimeout(() => g.classList.remove('shake'), 400);
+}
+
+// ── End game ─────────────────────────────────────────────────────────────────
+function endGame(won) {
+  gameOver = true;
+  document.getElementById('input-row').style.opacity = '0.3';
+  document.getElementById('guess-input').disabled = true;
+  document.getElementById('submit-btn').disabled = true;
+
+  if (!won) {
+    // Reveal low → high (rank 5 down to rank 1)
+    const unrevealed = [4,3,2,1,0].filter(i => !revealed.has(i));
+    unrevealed.forEach((i, pos) => {
+      setTimeout(() => revealRow(i, false), 400 + pos * 650);
+    });
+    const pause = 400 + unrevealed.length * 650 + 1200;
+    setTimeout(() => openResult(false), pause);
+  } else {
+    setTimeout(() => openResult(true), 400);
+  }
+}
+
+function openResult(won) {
+  const verdicts = {
+    win:  ['FLAWLESS.', 'ALL 5!', 'SWEPT THE BOARD.'],
+    lose: ['STRUCK OUT.', 'THREE STRIKES.', 'THE BOARD WINS.'],
+  };
+  const v = verdicts[won ? 'win' : 'lose'];
+  const msg = v[Math.floor(Math.random() * v.length)];
+
+  document.getElementById('result-tag').textContent = won ? 'You swept the board' : 'Three strikes';
+  document.getElementById('result-score').textContent = score;
+  const scoreColor = score === 100 ? 'var(--green)' : won ? 'var(--gold)' : 'var(--strike)';
+  document.getElementById('result-score').style.color = scoreColor;
+  document.getElementById('result-verdict').textContent = msg;
+
+  const revealEl = document.getElementById('result-reveal');
+  revealEl.innerHTML = TODAY.answers.map((ans, i) => {
+    const got = revealed.has(i);
+    return `<div class="reveal-row ${got ? 'got' : ''}">
+      <span class="rnum">${i+1}</span>
+      <span>${ans.text}</span>
+      <span class="rpts">${ans.pts}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('result-overlay').classList.add('open');
+  document.getElementById('view-results-btn').style.display = '';
+}
+
+function closeResult() {
+  document.getElementById('result-overlay').classList.remove('open');
+}
+
+function shareResult() {
+  const d = new Date();
+  const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const strikeStr = '✕'.repeat(strikes) + '  '.repeat(3 - strikes);
+  const blocks = TODAY.answers.map((_, i) => revealed.has(i) ? '🟩' : '⬛').join('');
+  const text = `TOP 5 · Survey Edition\n${dateStr}\n\nScore: ${score}/100\n${strikeStr}\n${blocks}\n\ntop5trivia.com`;
+
+  const btn = document.getElementById('share-btn');
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => copyFallback(btn, text));
+  } else {
+    copyFallback(btn, text);
+  }
+}
+
+function copyFallback(btn, text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  } catch (e) {
+    prompt('Copy this:', text);
+  }
+  document.body.removeChild(ta);
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+// Mock distribution — in production, fetch from API
+const MOCK_DIST = [
+  { score: 100, n: 12 },
+  { score: 90,  n: 8  },
+  { score: 80,  n: 15 },
+  { score: 70,  n: 10 },
+  { score: 60,  n: 7  },
+  { score: 50,  n: 9  },
+  { score: 40,  n: 5  },
+  { score: 30,  n: 4  },
+  { score: 20,  n: 6  },
+  { score: 10,  n: 3  },
+  { score: 0,   n: 11 },
+];
+const MOCK_CAREER = { played: 23, avgScore: 68, bestScore: 100, wins: 8, streak: 3, bestStreak: 7 };
+
+function kpiTile(label, value, color) {
+  return `<div style="background:var(--dark);border:1px solid var(--bg2);padding:10px 8px;text-align:center">
+    <div style="font-size:18px;line-height:1;color:${color || 'var(--green)'};letter-spacing:-1px">${value}</div>
+    <div style="font-size:6px;color:var(--dim);margin-top:5px;letter-spacing:1px;text-transform:uppercase">${label}</div>
+  </div>`;
+}
+
+function openStats() {
+  document.getElementById('result-overlay').classList.remove('open');
+  const dist = MOCK_DIST;
+  const total = dist.reduce((s, d) => s + d.n, 0);
+  const below = dist.filter(d => d.score < score).reduce((s, d) => s + d.n, 0);
+  const tied  = dist.filter(d => d.score === score).reduce((s, d) => s + d.n, 0);
+  const pctRaw = total > 0 ? Math.round((below + tied * 0.5) / total * 100) : 50;
+  const pct = Math.min(99, Math.max(1, pctRaw));
+  const avgToday = Math.round(dist.reduce((s,d) => s + d.score * d.n, 0) / total);
+  const sweeps = dist.find(d => d.score === 100)?.n ?? 0;
+  const sweepPct = Math.round(sweeps / total * 100);
+
+  // Your score
+  document.getElementById('stats-your-score').textContent = score;
+  document.getElementById('stats-your-score').style.color =
+    score === 100 ? 'var(--green)' : score > 0 && strikes < 3 ? 'var(--gold)' : 'var(--strike)';
+  document.getElementById('stats-percentile').textContent =
+    `Top ${100 - pct}% of today's players`;
+
+  // Today KPIs
+  document.getElementById('stats-kpis').innerHTML =
+    kpiTile('Players', total, 'var(--green)') +
+    kpiTile('Avg score', avgToday, 'var(--gold)') +
+    kpiTile('Swept board', sweepPct + '%', 'var(--green)');
+
+  // Distribution (compact bars)
+  const maxN = Math.max(...dist.map(d => d.n));
+  document.getElementById('stats-dist').innerHTML = dist.map(d => {
+    const barW = maxN > 0 ? Math.round(d.n / maxN * 100) : 0;
+    const isYours = d.score === score;
+    const col = isYours ? 'var(--green)' : 'var(--bg2)';
+    return `<div style="display:grid;grid-template-columns:28px 1fr 22px;gap:6px;align-items:center;font-size:6px">
+      <span style="color:${isYours ? 'var(--green)' : 'var(--dim)'};text-align:right;white-space:nowrap">${d.score}</span>
+      <div style="background:var(--dark);height:7px;border-radius:2px;overflow:hidden;width:100%">
+        <div style="width:${barW}%;height:100%;background:${col};border-radius:2px"></div>
+      </div>
+      <span style="color:var(--dim);text-align:right">${d.n}</span>
+    </div>`;
+  }).join('');
+
+  // Career KPIs
+  const c = MOCK_CAREER;
+  document.getElementById('stats-career').innerHTML =
+    kpiTile('Played', c.played, 'var(--green)') +
+    kpiTile('Avg score', c.avgScore, 'var(--gold)') +
+    kpiTile('Best score', c.bestScore, 'var(--gold)') +
+    kpiTile('Wins', c.wins, 'var(--green)') +
+    kpiTile('Streak', c.streak, 'var(--green)') +
+    kpiTile('Best streak', c.bestStreak, 'var(--green)');
+
+  document.getElementById('stats-overlay').classList.add('open');
+}
+
+function closeStats() {
+  document.getElementById('stats-overlay').classList.remove('open');
+}
+
+// ── Survey ────────────────────────────────────────────────────────────────────
+function openSurvey() {
+  closeResult();
+  document.getElementById('survey-question-text').textContent = SURVEY_NEXT.question;
+  document.getElementById('survey-overlay').classList.add('open');
+}
+
+function submitSurvey() {
+  const val = document.getElementById('survey-answer').value.trim();
+  if (!val) return;
+  // In production: POST to /survey-answer
+  document.getElementById('survey-answer').style.display = 'none';
+  document.getElementById('survey-submit').style.display = 'none';
+  document.getElementById('survey-thanks').style.display = 'block';
+}
+
+function closeSurvey() {
+  document.getElementById('survey-overlay').classList.remove('open');
+  document.getElementById('result-overlay').classList.add('open');
+}
+
+init();
+</script>
+</body>
+</html>

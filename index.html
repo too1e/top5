@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script>try{var t=new URLSearchParams(location.search).get("theme");if(t)localStorage.setItem("top5_theme",t==="ocean"?"ocean":"gb");if(localStorage.getItem("top5_theme")==="ocean")document.documentElement.setAttribute("data-theme","ocean")}catch(e){}</script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -31,7 +32,19 @@
   --pixel: 'Press Start 2P', monospace;
   --strike:#e63946;
   --gold:  #f4d35e;
+  --line:  #306230;
+  --overlay: rgba(7,26,7,0.92);
 }
+/* Ocean theme: dark navy + light blue. Pick with the swatch in the header or ?theme=ocean */
+:root[data-theme="ocean"] {
+  --bg: #0b2545; --bg2: #13315c; --panel: #081b36;
+  --green: #8ecae6; --green2: #7ab8d8; --dim: #4f7ea8;
+  --dark: #04132a; --text: #bfe3f7; --line: #1f4a7a;
+  --overlay: rgba(4,19,42,0.93);
+}
+.theme-btn { width: 18px; height: 18px; padding: 0; border: 2px solid var(--green); background: linear-gradient(135deg,#0b2545 50%,#8ecae6 50%); cursor: pointer; border-radius: 3px; }
+:root[data-theme="ocean"] .theme-btn { background: linear-gradient(135deg,#0f380f 50%,#9bbc0f 50%); }
+
 
 html { zoom: 1.5; }
 @media (max-width: 600px) { html { zoom: 1; } }
@@ -153,7 +166,7 @@ body {
 @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 .shake { animation: shake 0.5s ease; }
 
-.overlay { display: none; position: fixed; inset: 0; background: rgba(7,26,7,0.92); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+.overlay { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
 .overlay.open { display: flex; }
 .modal {
   background: var(--panel); border: 3px solid var(--green);
@@ -207,6 +220,7 @@ body {
       <button class="nav-btn" onclick="navDay(1)">▶</button>
       <button class="nav-btn" onclick="window.open('https://api.top5trivia.com/dashboard?secret=top5admin2026','_blank')">STATS</button>
     </div>
+    <button class="theme-btn" id="theme-btn" aria-label="Switch color theme" title="Switch theme"></button>
     <div class="header-right">
       <div id="date-display"></div>
       <div id="clock-display"></div>
@@ -1078,6 +1092,12 @@ const SURVEY_BY_DATE = {
 };
 // END GENERATED SCHEDULE
 
+document.getElementById('theme-btn').addEventListener('click', () => {
+  const ocean = document.documentElement.getAttribute('data-theme') !== 'ocean';
+  if (ocean) document.documentElement.setAttribute('data-theme', 'ocean'); else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('top5_theme', ocean ? 'ocean' : 'gb'); } catch (e) {}
+});
+
 // ── Date helpers ─────────────────────────────────────────────────────────────
 function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
 // "Today" is the same day for every player worldwide: the date in New York.
@@ -1581,21 +1601,21 @@ async function renderDist() {
   const below = rows.filter(r => r.score < you).reduce((a, r) => a + r.n, 0);
   const pct = Math.round(below / total * 100);
   const ticks = [0, 25, 50, 75, 100].map(t =>
-    `<line x1="${xs(t)}" y1="${BASE}" x2="${xs(t)}" y2="${BASE + 4}" stroke="#306230"/>` +
-    `<text x="${xs(t)}" y="${BASE + 15}" text-anchor="middle" fill="#8bac0f" font-size="7" font-family="inherit">${t}</text>`).join('');
+    `<line x1="${xs(t)}" y1="${BASE}" x2="${xs(t)}" y2="${BASE + 4}" style="stroke:var(--line)"/>` +
+    `<text x="${xs(t)}" y="${BASE + 15}" text-anchor="middle" style="fill:var(--green2)" font-size="7" font-family="inherit">${t}</text>`).join('');
   const label = `BETTER THAN ${pct}% OF TODAY'S PLAYERS`;
   box.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible">
       <defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#9bbc0f" stop-opacity=".45"/><stop offset="1" stop-color="#9bbc0f" stop-opacity=".05"/>
+        <stop offset="0" style="stop-color:var(--green)" stop-opacity=".45"/><stop offset="1" style="stop-color:var(--green)" stop-opacity=".05"/>
       </linearGradient></defs>
       <path d="${area}" fill="url(#dg)"/>
-      <path d="${line}" fill="none" stroke="#9bbc0f" stroke-width="2" stroke-linejoin="round"/>
-      <line x1="${xs(0)}" y1="${BASE}" x2="${xs(100)}" y2="${BASE}" stroke="#306230"/>
-      <line x1="${yx}" y1="${yy}" x2="${yx}" y2="${BASE}" stroke="#f4d35e" stroke-width="2"/>
-      <circle cx="${yx}" cy="${yy}" r="4" fill="#f4d35e"/>
+      <path d="${line}" fill="none" style="stroke:var(--green)" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="${xs(0)}" y1="${BASE}" x2="${xs(100)}" y2="${BASE}" style="stroke:var(--line)"/>
+      <line x1="${yx}" y1="${yy}" x2="${yx}" y2="${BASE}" style="stroke:var(--gold)" stroke-width="2"/>
+      <circle cx="${yx}" cy="${yy}" r="4" style="fill:var(--gold)"/>
       ${ticks}
-      <text x="${Math.max(14, Math.min(W - 14, yx))}" y="${yy - 9}" text-anchor="middle" fill="#f4d35e" font-size="8" font-family="inherit">YOU</text>
+      <text x="${Math.max(14, Math.min(W - 14, yx))}" y="${yy - 9}" text-anchor="middle" style="fill:var(--gold)" font-size="8" font-family="inherit">YOU</text>
     </svg>
     <div class="modal-tag" style="margin-top:6px;color:var(--gold);line-height:1.8">${label}</div>`;
 }
