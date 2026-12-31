@@ -1525,7 +1525,7 @@ function openResult(won) {
   showLastWeek();
   const bl = document.getElementById('beat-line'), BT = challengeScore();
   bl.className = 'beat-line';
-  if (BT && !TEST) {
+  if (BT) {
     if (score > BT) { bl.classList.add('win'); bl.textContent = `YOU BEAT YOUR FRIEND'S ${BT}!`; }
     else if (score === BT) bl.textContent = `TIED YOUR FRIEND'S ${BT}.`;
     else bl.textContent = `YOUR FRIEND'S ${BT} HOLDS. REMATCH TOMORROW.`;
@@ -1930,7 +1930,7 @@ init();
 // Friend challenge banner on the game screen
 (function () {
   const bt = challengeScore();
-  if (!bt || TEST || gameOver) return;
+  if (!bt || gameOver) return;
   const b = document.createElement('div');
   b.className = 'beat-banner';
   b.textContent = `A friend scored ${bt} today. Can you beat it?`;
