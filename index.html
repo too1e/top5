@@ -194,6 +194,22 @@ body {
 .survey-input::placeholder { color: var(--dim); font-size: 7px; }
 .survey-thanks { font-size: 8px; color: var(--green); text-align: center; display: none; line-height: 2; }
 
+.lock-stamp { display: inline-block; align-self: center; font-size: 11px; letter-spacing: 2px; color: var(--gold); border: 3px solid var(--gold); padding: 8px 12px; transform: rotate(-3deg); }
+.survey-thanks.pop .lock-stamp { animation: stamp .55s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes stamp { 0% { transform: scale(3) rotate(-14deg); opacity: 0 } 60% { opacity: 1 } 100% { transform: scale(1) rotate(-3deg); opacity: 1 } }
+.lock-answer { font-size: 11px; color: var(--green); line-height: 1.6; margin: 10px 0 6px; word-break: break-word; }
+.lock-when { font-size: 7px; color: var(--dim); line-height: 1.9; }
+.lock-when b { color: var(--green); font-weight: 400; }
+.lock-count { font-size: 12px; color: var(--gold); margin: 8px 0 4px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.lock-note { font-size: 7px; color: var(--dim); }
+.lastweek { display: none; border: 2px solid var(--gold); padding: 12px; background: var(--bg); text-align: center; font-size: 8px; line-height: 2; color: var(--green); animation: modal-in .4s ease .3s both; }
+.lastweek .lw-big { display: block; font-size: 12px; color: var(--gold); margin: 4px 0; }
+.lastweek.miss { border-color: var(--dim); } .lastweek.miss .lw-big { color: var(--dim); }
+.modal.perfect { animation: modal-in .25s ease, shake .5s ease .25s; box-shadow: 0 0 0 3px var(--green), 0 0 60px var(--green); }
+.modal.perfect .modal-score { animation: glow 1.2s ease-in-out infinite alternate; }
+@keyframes glow { from { text-shadow: 0 0 0 transparent; transform: scale(1) } to { text-shadow: 0 0 24px var(--green); transform: scale(1.08) } }
+@keyframes shake { 0%,100% { transform: translate(0) } 20% { transform: translate(-6px,3px) } 40% { transform: translate(6px,-3px) } 60% { transform: translate(-4px,-2px) } 80% { transform: translate(4px,2px) } }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 300; }
 .modal-btn.secondary.copied { border-color: var(--green); color: var(--green); }
 .survey-inline { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--green); padding: 12px; background: var(--bg); }
 .survey-tag { font-size: 7px; color: var(--gold); letter-spacing: 1px; line-height: 1.8; text-align: center; }
@@ -271,6 +287,7 @@ body {
     <div class="modal-tag" id="result-tag">Round complete</div>
     <div class="modal-score" id="result-score" style="color:var(--gold)">0</div>
     <div class="modal-verdict" id="result-verdict"></div>
+        <div class="lastweek" id="lastweek"></div>
         <div class="survey-inline" id="survey-inline">
       <div class="survey-tag">Help build next week's board</div>
       <div class="survey-q" id="survey-question-text"></div>
@@ -280,7 +297,13 @@ body {
           placeholder="Type your answer..." maxlength="60"/>
         <button class="modal-btn" id="survey-submit">Submit my answer</button>
       </div>
-      <div class="survey-thanks" id="survey-thanks">Answer submitted.<br>Come back in 7 days to see if it made the board.</div>
+      <div class="survey-thanks" id="survey-thanks">
+        <div class="lock-stamp">&#9733; LOCKED IN &#9733;</div>
+        <div class="lock-answer" id="lock-answer"></div>
+        <div class="lock-when">Your answer goes up against the crowd on <b id="lock-date"></b></div>
+        <div class="lock-count" id="lock-count"></div>
+        <div class="lock-note">Come back to see if it made the top 5</div>
+      </div>
     </div>
     <div class="modal-actions">
       <button class="modal-btn secondary" id="share-btn">Share result</button>
@@ -1473,13 +1496,105 @@ function openResult(won) {
     [0,   ['STRUCK OUT.', 'THE BOARD WINS.', 'OUCH.']],
   ];
   const v = tiers.find(([min]) => score >= min)[1];
-  document.getElementById('result-tag').textContent = won ? 'You swept the board' : 'Three strikes';
+  const perfect = score === 100;
+  document.getElementById('result-tag').textContent = perfect ? '★ PERFECT BOARD ★' : won ? 'You swept the board' : 'Three strikes';
   document.getElementById('result-verdict').textContent = v[Math.floor(Math.random() * v.length)];
-  document.getElementById('result-score').textContent = score;
-  document.getElementById('result-score').style.color = score === 100 ? 'var(--green)' : won ? 'var(--gold)' : 'var(--strike)';
+  const sc = document.getElementById('result-score');
+  sc.style.color = perfect ? 'var(--green)' : won ? 'var(--gold)' : 'var(--strike)';
+  document.querySelector('#result-overlay .modal').classList.toggle('perfect', perfect);
+  showLastWeek();
 
   document.getElementById('result-overlay').classList.add('open');
   document.getElementById('view-results-btn').style.display = '';
+  countUp(sc, score, perfect ? 1300 : 700, () => { if (perfect) { confetti(); try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 140]); } catch {} } });
+}
+
+function countUp(el, to, ms, done) {
+  if (to <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; done && done(); return; }
+  const t0 = performance.now();
+  (function tick(t) {
+    const k = Math.min(1, (t - t0) / ms);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(tick); else done && done();
+  })(t0);
+}
+
+// Pixel confetti: two cannons plus a rain, in the current theme colours
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let c = document.getElementById('confetti');
+  if (!c) { c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c); }
+  const ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ['--green', '--green2', '--gold', '--text'].map(v => cs.getPropertyValue(v).trim()).concat(['#ffffff']);
+  const W = innerWidth, H = innerHeight, P = [];
+  const add = (x, y, vx, vy) => P.push({ x, y, vx, vy, s: 5 + Math.random() * 7, c: cols[Math.floor(Math.random() * cols.length)], life: 0 });
+  for (let i = 0; i < 110; i++) { add(0, H * 0.85, 6 + Math.random() * 9, -(10 + Math.random() * 12)); add(W, H * 0.85, -(6 + Math.random() * 9), -(10 + Math.random() * 12)); }
+  let rained = 0;
+  const t0 = performance.now();
+  (function frame(t) {
+    const el = t - t0;
+    ctx.clearRect(0, 0, W, H);
+    if (el < 1800) for (let i = 0; i < 3; i++) { add(Math.random() * W, -10, (Math.random() - .5) * 2, 2 + Math.random() * 3); rained++; }
+    for (const p of P) {
+      p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.life++;
+      ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.s), Math.round(p.s));
+    }
+    for (let i = P.length - 1; i >= 0; i--) if (P[i].y > H + 20) P.splice(i, 1);
+    if (el < 5500 && (P.length || el < 1800)) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+}
+
+// ── Last week's answer, paid off on board day ────────────────────────────────
+function pendingAnswers() { try { return JSON.parse(localStorage.getItem('top5_pending') || '[]'); } catch { return []; } }
+
+function showLastWeek() {
+  const box = document.getElementById('lastweek');
+  box.style.display = 'none'; box.classList.remove('miss');
+  if (TEST) return;
+  const mine = pendingAnswers().filter(e => e.board === DAY_STR).pop();
+  if (!mine) return;
+  const g = normalize(mine.answer);
+  let hit = -1;
+  if (g.length >= 3 && !STOPWORDS.has(g)) {
+    for (const sc of [exactScore, (a, x) => fuzzy(a, x) ? 1 : 0]) {
+      let best = -1, bestS = 0;
+      TODAY.answers.forEach((a, i) => { const v = sc(a, g); if (v > bestS) { best = i; bestS = v; } });
+      if (best >= 0) { hit = best; break; }
+    }
+  }
+  const said = `You said "${esc2(mine.answer)}" last week`;
+  if (hit >= 0) {
+    box.innerHTML = `${said}<span class="lw-big">&#9733; IT MADE THE BOARD &#9733;</span>#${hit + 1} · ${esc2(TODAY.answers[hit].text || TODAY.answers[hit].name || '')}<br>You helped build today's question.`;
+  } else {
+    box.classList.add('miss');
+    box.innerHTML = `${said}<span class="lw-big">Missed the top 5</span>The crowd had other ideas. Try again this week.`;
+  }
+  box.style.display = 'block';
+}
+function esc2(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ── Answer-ticket countdown ──────────────────────────────────────────────────
+function nyMidnightMs(dateStr) {
+  let ms = Date.parse(dateStr + 'T05:00:00Z');
+  const h = +new Intl.DateTimeFormat('en-US', { timeZone: GAME_TZ, hour: 'numeric', hour12: false }).format(ms) % 24;
+  return h === 1 ? ms - 3600000 : ms;
+}
+let _lockTimer = null;
+function fillTicket(entry, animate) {
+  const board = dateOfOffset(offsetFromEpoch(DAY_STR) + 7);
+  document.getElementById('lock-answer').textContent = entry && entry.answer ? '"' + entry.answer + '"' : 'Answer received';
+  document.getElementById('lock-date').textContent = new Date(board + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const th = document.getElementById('survey-thanks');
+  th.classList.toggle('pop', !!animate);
+  const target = nyMidnightMs(board), out = document.getElementById('lock-count');
+  clearInterval(_lockTimer);
+  const upd = () => {
+    const d = Math.max(0, target - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d % 864e5 / 36e5), mm = Math.floor(d % 36e5 / 6e4), ss = Math.floor(d % 6e4 / 1e3);
+    out.textContent = `${dd}d ${String(hh).padStart(2, '0')}h ${String(mm).padStart(2, '0')}m ${String(ss).padStart(2, '0')}s`;
+  };
+  upd(); _lockTimer = setInterval(upd, 1000);
 }
 
 function closeResult() { document.getElementById('result-overlay').classList.remove('open'); }
@@ -1658,6 +1773,7 @@ function setupSurvey() {
   document.getElementById('survey-answer').value = '';
   document.getElementById('survey-form').style.display = done ? 'none' : '';
   document.getElementById('survey-thanks').style.display = done ? 'block' : 'none';
+  if (done) { const board = dateOfOffset(offsetFromEpoch(DAY_STR) + 7); fillTicket(pendingAnswers().filter(e => e.board === board).pop(), false); }
   promoteShare(done);
 }
 
@@ -1683,9 +1799,16 @@ async function submitSurvey() {
     }).catch(() => {});
   } catch {}
 
-  if (!TEST) try { localStorage.setItem(surveyKey(), '1'); } catch {}
+  const entry = { board: dateOfOffset(offsetFromEpoch(DAY_STR) + 7), answer: val.slice(0, 60), q: SURVEY_Q.text };
+  if (!TEST) try {
+    localStorage.setItem(surveyKey(), '1');
+    const keep = pendingAnswers().filter(e => e.board >= dateOfOffset(offsetFromEpoch(DAY_STR) - 30));
+    keep.push(entry); localStorage.setItem('top5_pending', JSON.stringify(keep));
+  } catch {}
   document.getElementById('survey-form').style.display = 'none';
   document.getElementById('survey-thanks').style.display = 'block';
+  fillTicket(entry, true);
+  try { navigator.vibrate && navigator.vibrate(40); } catch {}
   promoteShare(true);
 }
 
