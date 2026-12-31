@@ -1180,6 +1180,7 @@ let wrongSeen  = new Set();
     Object.keys(localStorage).filter(k => k.startsWith('top5_state_') || k.startsWith('top5_survey_'))
       .forEach(k => localStorage.removeItem(k));
   } catch {}
+  try { const b = +new URLSearchParams(location.search).get('beat'); if (b >= 1 && b <= 100) sessionStorage.setItem('top5_beat', String(Math.round(b))); } catch {}
   history.replaceState(null, '', location.pathname);
 })();
 const TEST = (() => { try { return localStorage.getItem('top5_test') === '1'; } catch { return false; } })();
