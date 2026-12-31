@@ -16,6 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:image" content="https://top5trivia.com/og.png"/>
 <meta name="theme-color" content="#0b2545"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
 <link rel="canonical" href="https://top5trivia.com/"/>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TOP 5","alternateName":"TOP 5: Guess What Everyone Else Said","url":"https://top5trivia.com/","applicationCategory":"GameApplication","genre":"Trivia","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"description":"A free daily survey trivia game. We asked real people a question; you guess the five most popular answers before three strikes.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"/>
@@ -201,6 +202,13 @@ body {
 .survey-input::placeholder { color: var(--dim); font-size: 7px; }
 .survey-thanks { font-size: 8px; color: var(--green); text-align: center; display: none; line-height: 2; }
 
+.beat-line { text-align: center; font-size: 8px; line-height: 1.9; color: var(--green); }
+.beat-line:empty { display: none; }
+.beat-line.win { color: var(--gold); }
+.beat-banner { margin-top: 10px; border: 2px dashed var(--gold); color: var(--gold); font-size: 8px; line-height: 1.9; text-align: center; padding: 8px 10px; }
+.nudges { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -4px; color: var(--dim); font-size: 7px; }
+.nudges button { background: none; border: none; color: var(--dim); font-family: var(--pixel); font-size: 7px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
+.nudges button:hover { color: var(--green); }
 .streak-line { text-align: center; font-size: 8px; color: var(--gold); letter-spacing: 1px; }
 .streak-line:empty { display: none; }
 .lock-stamp { display: inline-block; align-self: center; font-size: 11px; letter-spacing: 2px; color: var(--gold); border: 3px solid var(--gold); padding: 8px 12px; transform: rotate(-3deg); }
@@ -297,6 +305,7 @@ body {
     <div class="modal-score" id="result-score" style="color:var(--gold)">0</div>
     <div class="modal-verdict" id="result-verdict"></div>
     <div class="streak-line" id="streak-line"></div>
+    <div class="beat-line" id="beat-line"></div>
         <div class="lastweek" id="lastweek"></div>
         <div class="survey-inline" id="survey-inline">
       <div class="survey-tag">Help build next week's board</div>
@@ -319,6 +328,7 @@ body {
       <button class="modal-btn secondary" id="share-btn">Share result</button>
       <button class="modal-btn secondary" id="stats-cta">My stats</button>
     </div>
+    <div class="nudges"><button id="remind-btn">&#128276; Daily reminder</button><span>&middot;</span><button id="install-btn">Add to home screen</button></div>
   </div>
 </div>
 
@@ -1513,6 +1523,13 @@ function openResult(won) {
   sc.style.color = perfect ? 'var(--green)' : won ? 'var(--gold)' : 'var(--strike)';
   document.querySelector('#result-overlay .modal').classList.toggle('perfect', perfect);
   showLastWeek();
+  const bl = document.getElementById('beat-line'), BT = challengeScore();
+  bl.className = 'beat-line';
+  if (BT && !TEST) {
+    if (score > BT) { bl.classList.add('win'); bl.textContent = `YOU BEAT YOUR FRIEND'S ${BT}!`; }
+    else if (score === BT) bl.textContent = `TIED YOUR FRIEND'S ${BT}.`;
+    else bl.textContent = `YOUR FRIEND'S ${BT} HOLDS. REMATCH TOMORROW.`;
+  } else bl.textContent = '';
   const ds = liveDayStreak();
   document.getElementById('streak-line').textContent = ds >= 2 ? `\u2605 ${ds} DAY STREAK \u2605` : '';
 
@@ -1618,7 +1635,7 @@ function shareResult() {
   const strikeStr = '✕'.repeat(strikes) + '  '.repeat(3 - strikes);
   const blocks = TODAY.answers.map((_, i) => revealed.has(i) ? '🟩' : '⬛').join('');
   const ds = liveDayStreak();
-  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100${score === 100 ? ' 💯' : ''}\n${strikeStr}\n${blocks}${ds >= 2 ? `\n🔥 ${ds}-day streak` : ''}\n\ntop5trivia.com/?s=share`;
+  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100${score === 100 ? ' 💯' : ''}\n${strikeStr}\n${blocks}${ds >= 2 ? `\n🔥 ${ds}-day streak` : ''}\n\nCan you beat it? top5trivia.com/?s=share&beat=${score}`;
   const btn = document.getElementById('share-btn');
   copyText(text).then(ok => flashCopied(btn, ok));
 
@@ -1861,8 +1878,64 @@ window.endGame = function(won) {
   saveCareerResult(won);
 };
 
+// ── Challenge link (?beat=86) ────────────────────────────────────────────────
+function challengeScore() {
+  try {
+    const q = +new URLSearchParams(location.search).get('beat');
+    if (q >= 1 && q <= 100) { sessionStorage.setItem('top5_beat', String(Math.round(q))); }
+    return +(sessionStorage.getItem('top5_beat') || 0) || 0;
+  } catch { return 0; }
+}
+
+// ── Come-back nudges: daily calendar reminder + add to home screen ───────────
+let _installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; });
+function flashBtn(btn, msg) { const t = btn.textContent; btn.textContent = msg; setTimeout(() => btn.textContent = t, 4000); }
+
+function downloadReminder() {
+  trackEvent({ event: 'reminder_click', q_id: TODAY.q_id });
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOP5//EN', 'BEGIN:VEVENT',
+    `UID:top5-daily-${ymd}@top5trivia.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${ymd}T090000`, `DTEND:${ymd}T091500`, 'RRULE:FREQ=DAILY',
+    'SUMMARY:Play TOP 5', "DESCRIPTION:A new board is up. https://top5trivia.com/?s=reminder", 'URL:https://top5trivia.com/?s=reminder',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Play TOP 5', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = 'top5-daily-reminder.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  flashBtn(document.getElementById('remind-btn'), 'Open it to add (9am daily)');
+}
+
+function installApp() {
+  trackEvent({ event: 'install_click', q_id: TODAY.q_id });
+  const btn = document.getElementById('install-btn');
+  if (_installEvt) { _installEvt.prompt(); _installEvt = null; return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  flashBtn(btn, ios ? 'Tap Share, then Add to Home Screen' : 'Browser menu, then Install / Add to Home Screen');
+}
+
+(function setupNudges() {
+  document.getElementById('remind-btn').addEventListener('click', downloadReminder);
+  const ib = document.getElementById('install-btn');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) { ib.previousElementSibling.style.display = 'none'; ib.style.display = 'none'; }
+  else ib.addEventListener('click', installApp);
+})();
+
 // ── Boot ──────────────────────────────────────────────────────────────────────
 init();
+
+// Friend challenge banner on the game screen
+(function () {
+  const bt = challengeScore();
+  if (!bt || TEST || gameOver) return;
+  const b = document.createElement('div');
+  b.className = 'beat-banner';
+  b.textContent = `A friend scored ${bt} today. Can you beat it?`;
+  document.getElementById('question-block').appendChild(b);
+})();
 
 // After init, check if player already completed today's game
 (function() {
