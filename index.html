@@ -10,7 +10,14 @@
 <meta property="og:description" content="We asked real people. You guess the top 5 answers. Three strikes and you're out."/>
 <meta property="og:url" content="https://top5trivia.com/"/>
 <meta property="og:site_name" content="TOP 5"/>
-<meta name="twitter:card" content="summary"/>
+<meta property="og:image" content="https://top5trivia.com/og.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://top5trivia.com/og.png"/>
+<meta name="theme-color" content="#0b2545"/>
+<link rel="canonical" href="https://top5trivia.com/"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TOP 5","alternateName":"TOP 5: Guess What Everyone Else Said","url":"https://top5trivia.com/","applicationCategory":"GameApplication","genre":"Trivia","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"description":"A free daily survey trivia game. We asked real people a question; you guess the five most popular answers before three strikes.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"/>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
@@ -194,6 +201,8 @@ body {
 .survey-input::placeholder { color: var(--dim); font-size: 7px; }
 .survey-thanks { font-size: 8px; color: var(--green); text-align: center; display: none; line-height: 2; }
 
+.streak-line { text-align: center; font-size: 8px; color: var(--gold); letter-spacing: 1px; }
+.streak-line:empty { display: none; }
 .lock-stamp { display: inline-block; align-self: center; font-size: 11px; letter-spacing: 2px; color: var(--gold); border: 3px solid var(--gold); padding: 8px 12px; transform: rotate(-3deg); }
 .survey-thanks.pop .lock-stamp { animation: stamp .55s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes stamp { 0% { transform: scale(3) rotate(-14deg); opacity: 0 } 60% { opacity: 1 } 100% { transform: scale(1) rotate(-3deg); opacity: 1 } }
@@ -287,6 +296,7 @@ body {
     <div class="modal-tag" id="result-tag">Round complete</div>
     <div class="modal-score" id="result-score" style="color:var(--gold)">0</div>
     <div class="modal-verdict" id="result-verdict"></div>
+    <div class="streak-line" id="streak-line"></div>
         <div class="lastweek" id="lastweek"></div>
         <div class="survey-inline" id="survey-inline">
       <div class="survey-tag">Help build next week's board</div>
@@ -1503,6 +1513,8 @@ function openResult(won) {
   sc.style.color = perfect ? 'var(--green)' : won ? 'var(--gold)' : 'var(--strike)';
   document.querySelector('#result-overlay .modal').classList.toggle('perfect', perfect);
   showLastWeek();
+  const ds = liveDayStreak();
+  document.getElementById('streak-line').textContent = ds >= 2 ? `\u2605 ${ds} DAY STREAK \u2605` : '';
 
   document.getElementById('result-overlay').classList.add('open');
   document.getElementById('view-results-btn').style.display = '';
@@ -1606,7 +1618,8 @@ function shareResult() {
   const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const strikeStr = '✕'.repeat(strikes) + '  '.repeat(3 - strikes);
   const blocks = TODAY.answers.map((_, i) => revealed.has(i) ? '🟩' : '⬛').join('');
-  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100\n${strikeStr}\n${blocks}\n\ntop5trivia.com/?s=share`;
+  const ds = liveDayStreak();
+  const text = `TOP 5 · Daily Trivia\n${dateStr}\n\nScore: ${score}/100${score === 100 ? ' 💯' : ''}\n${strikeStr}\n${blocks}${ds >= 2 ? `\n🔥 ${ds}-day streak` : ''}\n\ntop5trivia.com/?s=share`;
   const btn = document.getElementById('share-btn');
   copyText(text).then(ok => flashCopied(btn, ok));
 
@@ -1677,8 +1690,8 @@ async function openStats() {
     kpiTile('Avg score',   career.played ? Math.round(career.totalScore / career.played) : '—', 'var(--gold)') +
     kpiTile('Best score',  career.best || '—',               'var(--gold)') +
     kpiTile('Wins',        career.wins,                      'var(--green)') +
-    kpiTile('Streak',      career.streak,                    'var(--green)') +
-    kpiTile('Best streak', career.bestStreak,                'var(--green)');
+    kpiTile('Day streak',  liveDayStreak(),                  'var(--gold)') +
+    kpiTile('Best streak', career.bestDayStreak || liveDayStreak(), 'var(--green)');
 }
 
 // Smoothed score distribution of today's players, with a marker for you.
@@ -1738,6 +1751,13 @@ async function renderDist() {
 function closeStats() { document.getElementById('stats-overlay').classList.remove('open'); }
 
 // ── Career (localStorage) ─────────────────────────────────────────────────────
+// Current daily streak, 0 if the chain was broken (missed yesterday)
+function liveDayStreak() {
+  const c = getCareer();
+  if (!c.lastDay) return 0;
+  const today = todayStr();
+  return (c.lastDay === today || c.lastDay === dateOfOffset(offsetFromEpoch(today) - 1)) ? (c.dayStreak || 0) : 0;
+}
 function getCareer() {
   try { return JSON.parse(localStorage.getItem('top5_career') || '{}'); } catch { return {}; }
 }
@@ -1751,6 +1771,12 @@ function saveCareerResult(won) {
     c.wins       = (c.wins || 0) + (won ? 1 : 0);
     c.streak     = won ? (c.streak || 0) + 1 : 0;
     c.bestStreak = Math.max(c.bestStreak || 0, c.streak);
+    // Daily play streak: consecutive game days with a finished game
+    if (c.lastDay !== DAY_STR) {
+      c.dayStreak = c.lastDay === dateOfOffset(offsetFromEpoch(DAY_STR) - 1) ? (c.dayStreak || 0) + 1 : 1;
+      c.lastDay = DAY_STR;
+    }
+    c.bestDayStreak = Math.max(c.bestDayStreak || 0, c.dayStreak || 0);
     localStorage.setItem('top5_career', JSON.stringify(c));
   } catch {}
 }
