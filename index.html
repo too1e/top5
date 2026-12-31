@@ -1542,19 +1542,12 @@ function confetti() {
   const cols = ['--green', '--green2', '--gold', '--text'].map(v => cs.getPropertyValue(v).trim()).concat(['#ffffff']);
   const W = innerWidth, H = innerHeight, P = [];
   const add = (x, y, vx, vy) => P.push({ x, y, vx, vy, s: 5 + Math.random() * 7, c: cols[Math.floor(Math.random() * cols.length)], life: 0 });
-  // Burst out of the score itself
-  const r = (document.getElementById('result-score') || document.body).getBoundingClientRect();
-  const bx = r.left + r.width / 2, by = r.top + r.height / 2;
-  for (let i = 0; i < 170; i++) {
-    const ang = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 12;
-    add(bx, by, Math.cos(ang) * sp, Math.sin(ang) * sp - 4);
-  }
   let rained = 0;
   const t0 = performance.now();
   (function frame(t) {
     const el = t - t0;
     ctx.clearRect(0, 0, W, H);
-    if (el < 1800) for (let i = 0; i < 3; i++) { add(Math.random() * W, -10, (Math.random() - .5) * 2, 2 + Math.random() * 3); rained++; }
+    if (el < 1800) for (let i = 0; i < 4; i++) { add(Math.random() * W, -10, (Math.random() - .5) * 2, 2 + Math.random() * 3); rained++; }
     for (const p of P) {
       p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.life++;
       ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.s), Math.round(p.s));
