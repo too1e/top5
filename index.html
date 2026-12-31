@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<script>try{var t=new URLSearchParams(location.search).get("theme");if(t)localStorage.setItem("top5_theme",t==="ocean"?"ocean":"gb");if(localStorage.getItem("top5_theme")==="ocean")document.documentElement.setAttribute("data-theme","ocean")}catch(e){}</script>
+<script>try{var t=new URLSearchParams(location.search).get("theme");if(t)localStorage.setItem("top5_theme",t==="gb"?"gb":"ocean");if(localStorage.getItem("top5_theme")!=="gb")document.documentElement.setAttribute("data-theme","ocean")}catch(e){}</script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -35,7 +35,7 @@
   --line:  #306230;
   --overlay: rgba(7,26,7,0.92);
 }
-/* Ocean theme: dark navy + light blue. Pick with the swatch in the header or ?theme=ocean */
+/* Ocean theme: dark navy + light blue. Default. Swatch in the header switches to green (or ?theme=gb) */
 :root[data-theme="ocean"] {
   --bg: #0b2545; --bg2: #13315c; --panel: #081b36;
   --green: #8ecae6; --green2: #7ab8d8; --dim: #4f7ea8;
